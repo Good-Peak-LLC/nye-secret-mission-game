@@ -177,14 +177,8 @@ function rules() {
 function howTab() {
   return [rules(), h("button", { class: "btn", onclick: () => go("missions") }, "Go to my missions"),
     h("div", { class: "card mid", style: "margin-top:20px" }, h("p", {}, "Your rejoin code"), h("p", { class: "pin" }, me.pin),
-      h("p", { class: "fine", style: "margin:0" }, "You only need this if you switch phones or browsers."))];
-}
-function timeLeft() {
-  const p = phase();
-  if (p === "locked" || p === "released") return "Scoring is closed.";
-  const m = Math.ceil((Date.parse(me.lock_at) - Date.now() - skew) / 60000);
-  if (m > 1440) return "Scoring ends at midnight on New Year’s Eve.";
-  return (m >= 60 ? Math.floor(m / 60) + " hr " : "") + (m % 60 || m < 60 ? m % 60 + " min " : "") + "left. Scoring ends at midnight.";
+      h("p", { class: "fine", style: "margin:0" }, "You only need this if you switch phones or browsers.")),
+    h("button", { class: "btn plain", onclick: () => { location.hash = "host"; scrollTo(0, 0); } }, "Host page")];
 }
 function missionsTab() {
   const closed = ["locked", "released"].includes(phase());
@@ -197,7 +191,7 @@ function missionsTab() {
 }
 function fillMissions() {
   const d = done();
-  $("count").textContent = d.size; $("label").textContent = d.size === 1 ? "mission complete" : "missions complete"; $("left").textContent = timeLeft();
+  $("count").textContent = d.size; $("label").textContent = d.size === 1 ? "mission complete" : "missions complete"; $("left").textContent = ["locked", "released"].includes(phase()) ? "Scoring is closed." : "Scoring ends at midnight.";
   for (const b of main.querySelectorAll(".tile")) b.setAttribute("aria-pressed", d.has(+b.dataset.n));
 }
 const rows = (list, extra) => h("ol", { class: "rows" }, list.map(p => h("li", { class: p.me ? "me" : "" },
@@ -226,23 +220,26 @@ async function hostCall(fn, args) {
   } catch { toast("Can’t connect. Try again."); }
   draw();
 }
+const backLink = () => h("button", { class: "link", type: "button", onclick: () => { location.hash = ""; scrollTo(0, 0); } }, "Back to the game");
 function hostLogin() {
-  const code = h("input", { id: "code", autocomplete: "off", autocapitalize: "characters" }), err = h("p", { class: "err", role: "alert" });
+  const code = h("input", { id: "code", inputmode: "numeric", autocomplete: "off" }), err = h("p", { class: "err", role: "alert" });
   const enter = async c => {
     try {
-      const s = await rpc("host_state", { p_code: c });
-      if (s.error) { store.del("host"); err.textContent = "That host code isn’t right."; } else { store.set("host", c); host = s; draw(); }
+      // The code is traded once for a private pass kept on this phone, so wrong guesses by others can't lock the host out.
+      const s = await rpc("host_login", { p_code: c });
+      if (s.error) err.textContent = s.error === "too_many" ? "Too many wrong codes. Try again in 10 minutes." : "That host code isn’t right.";
+      else { store.set("host", s.pass); host = s; draw(); }
     } catch { err.textContent = "Can’t connect. Try again."; }
   };
-  if (store.get("host")) enter(store.get("host"));
+  if (store.get("host")) rpc("host_state", { p_code: store.get("host") }).then(s => { if (s.error) store.del("host"); else { host = s; draw(); } }).catch(() => {});
   return h("form", { class: "join", onsubmit: e => { e.preventDefault(); enter(code.value.trim()); } }, h("h2", {}, "Host page"),
-    h("label", { for: "code" }, "Host code"), code, err, h("button", { class: "btn" }, "Open"));
+    h("label", { for: "code" }, "Host code"), code, err, h("button", { class: "btn" }, "Open"), backLink());
 }
 function hostScreen() {
   const p = host.phase, over = p === "locked" || p === "released";
   const status = { open: "The game is on. Guests can see the leaderboard until 11:30 PM on New Year’s Eve.", hidden: "Guests can’t see the leaderboard now. Scoring ends at midnight.",
     locked: "Scoring is closed. Only you can see the winner.", released: "Everyone can see the final leaderboard." }[p];
-  return [h("h2", {}, "Host page"), h("p", {}, status), winnerCard(host.board, over ? "The winner is" : "In the lead"),
+  return [backLink(), h("h2", {}, "Host page"), h("p", {}, status), winnerCard(host.board, over ? "The winner is" : "In the lead"),
     p === "released"
       ? h("button", { class: "btn plain", onclick: () => hostCall("host_release", { p_released: false }) }, "Hide the results again")
       : h("button", { class: "btn", disabled: !over, onclick: () => confirmSheet("Release the results?", "Everyone’s phone will show the winner and the final leaderboard.", "Release to everyone", () => hostCall("host_release", { p_released: true })) }, "Release the results"),
@@ -250,6 +247,15 @@ function hostScreen() {
     h("section", { class: "card", style: "margin-top:20px" }, h("h2", {}, host.board.length + (host.board.length === 1 ? " guest" : " guests")),
       host.board.length ? rows(host.board, g => h("button", { "aria-label": "Remove " + g.name, onclick: () => confirmSheet("Remove " + g.name + "?", "Their score will be deleted. This can’t be undone.", "Remove guest", () => hostCall("host_remove", { p_player: g.id })) }, "Remove")) : h("p", {}, "Nobody has joined yet.")),
     h("button", { class: "link", onclick: () => confirmSheet("Clear the whole game?", "This deletes every guest and score, and can’t be undone. Use it before the party to clear test players. Type CLEAR to confirm.", "Clear the game", () => hostCall("host_reset", {}), "CLEAR") }, "Clear all guests and scores")].filter(Boolean);
+}
+
+// ---- countdown in the header, on New York time whatever the phone is set to
+function tick() {
+  const left = Math.ceil((Date.parse(me ? me.lock_at : CONFIG.midnight) - Date.now() - skew) / 1000), c = $("clock"), two = n => String(n).padStart(2, "0");
+  const d = Math.floor(left / 86400);
+  c.hidden = false;
+  c.firstElementChild.textContent = left > 0 ? "Midnight in" : "Happy New Year!";
+  c.lastElementChild.textContent = left > 0 ? (d ? d + (d === 1 ? " day " : " days ") : "") + two(Math.floor(left / 3600) % 24) + ":" + two(Math.floor(left / 60) % 60) + ":" + two(left % 60) : "";
 }
 
 // ---- drawing. Screens are rebuilt only when what they show has changed.
@@ -276,5 +282,6 @@ document.addEventListener("visibilitychange", poll);
 addEventListener("online", poll);
 setInterval(() => { if (me && !isHost()) draw(); }, 5000);
 (function loop() { setTimeout(() => { poll(); loop(); }, POLL_MS + Math.random() * 2000); })();
+setInterval(tick, 1000); tick();
 draw(); poll();
 })();
