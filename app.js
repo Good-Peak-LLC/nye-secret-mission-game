@@ -235,6 +235,8 @@ function hostLogin() {
   return h("form", { class: "join", onsubmit: e => { e.preventDefault(); enter(code.value.trim()); } }, h("h2", {}, "Host page"),
     h("label", { for: "code" }, "Host code"), code, err, h("button", { class: "btn" }, "Open"), backLink());
 }
+// Forgets the player on this phone only. The host stays signed in.
+function restartAsGuest() { signOut(); store.del("newtoken"); mutations++; location.hash = ""; scrollTo(0, 0); }
 function hostScreen() {
   const p = host.phase, over = p === "locked" || p === "released";
   const status = { open: "The game is on. Guests can see the leaderboard until 11:30 PM on New Year’s Eve.", hidden: "Guests can’t see the leaderboard now. Scoring ends at midnight.",
@@ -246,7 +248,8 @@ function hostScreen() {
     over ? null : h("p", { class: "fine", style: "margin-top:12px" }, "This button turns on at midnight."),
     h("section", { class: "card", style: "margin-top:20px" }, h("h2", {}, host.board.length + (host.board.length === 1 ? " guest" : " guests")),
       host.board.length ? rows(host.board, g => h("button", { "aria-label": "Remove " + g.name, onclick: () => confirmSheet("Remove " + g.name + "?", "Their score will be deleted. This can’t be undone.", "Remove guest", () => hostCall("host_remove", { p_player: g.id })) }, "Remove")) : h("p", {}, "Nobody has joined yet.")),
-    h("button", { class: "link", onclick: () => confirmSheet("Clear the whole game?", "This deletes every guest and score, and can’t be undone. Use it before the party to clear test players. Type CLEAR to confirm.", "Clear the game", () => hostCall("host_reset", {}), "CLEAR") }, "Clear all guests and scores")].filter(Boolean);
+    h("button", { class: "link", onclick: () => confirmSheet("Clear the whole game?", "This deletes every guest and score, and can’t be undone. Use it before the party to clear test players. Type CLEAR to confirm.", "Clear the game", () => hostCall("host_reset", {}), "CLEAR") }, "Clear all guests and scores"),
+    h("button", { class: "link", onclick: () => confirmSheet("Restart as a first-time guest?", "This phone will open the join screen, like a new guest’s phone. " + (me ? me.name + " stays on the leaderboard, so pick a different name or remove " + me.name + " first." : token ? "Your current player stays on the leaderboard, so pick a different name or remove it first." : ""), "Restart on this phone", restartAsGuest) }, "Restart as a first-time guest")].filter(Boolean);
 }
 
 // ---- countdown in the header, on New York time whatever the phone is set to
