@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-const MISSIONS = 60, POLL_MS = 8000;
+const MISSIONS = 53, POLL_MS = 8000;
 const $ = id => document.getElementById(id), main = $("main"), sheet = $("sheet");
 
 // ---- storage (some in-app browsers block it, so keep a copy in memory)
@@ -170,7 +170,7 @@ function rules() {
     h("li", {}, "Draw a secret mission from the bowl. Keep it to yourself."),
     h("li", {}, "Find someone at the party and complete your mission with them."),
     h("li", {}, "Tap your mission’s number in this app to mark it complete."),
-    h("li", {}, "Swap papers with that person. Now you both have a new mission."),
+    h("li", {}, "Swap papers with that person. If your mission took more than one person, swap with the last one."),
     h("li", {}, "Repeat until midnight. Whoever has completed the most missions wins."),
   ), h("p", {}, "Each mission counts once per person. The leaderboard goes dark at 11:30 PM, so the winner stays a surprise. If there’s a tie, whoever got there first wins."));
 }
