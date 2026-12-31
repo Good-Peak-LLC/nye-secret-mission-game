@@ -281,12 +281,12 @@ function hostScreen() {
     h("button", { class: "link", onclick: () => confirmSheet("Restart as a first-time guest?", "This phone will open the join screen, like a new guest’s phone. " + (me ? me.name + " stays on the leaderboard, so pick a different name or remove " + me.name + " first." : token ? "Your current player stays on the leaderboard, so pick a different name or remove it first." : ""), "Restart on this phone", restartAsGuest) }, "Restart as a first-time guest")].filter(Boolean);
 }
 
-// ---- countdown in the header, on New York time whatever the phone is set to
+// ---- countdown in the header to when scoring closes, on New York time whatever the phone is set to
 function tick() {
-  const left = Math.ceil((Date.parse(CONFIG.midnight) - Date.now() - skew) / 1000), c = $("clock"), two = n => String(n).padStart(2, "0");
+  const left = Math.ceil((Date.parse((me || host || {}).lock_at || CONFIG.closes) - Date.now() - skew) / 1000), c = $("clock"), two = n => String(n).padStart(2, "0");
   const d = Math.floor(left / 86400);
   c.hidden = false;
-  c.firstElementChild.textContent = left > 0 ? "Midnight in" : "Happy New Year!";
+  c.firstElementChild.textContent = left > 0 ? "Time left" : Date.now() + skew < Date.parse(CONFIG.midnight) ? "Time’s up" : "Happy New Year!";
   c.lastElementChild.textContent = left > 0 ? (d ? d + (d === 1 ? " day " : " days ") : "") + two(Math.floor(left / 3600) % 24) + ":" + two(Math.floor(left / 60) % 60) + ":" + two(left % 60) : "";
 }
 
