@@ -185,7 +185,7 @@ function joinScreen() {
   };
   return h("div", { class: "join" },
     h("div", { class: "stage" }, img("barrel.svg", "barrel"), img("disco.webp", "ball"), img("star.webp", "s star"), img("cherry.webp", "s cherry"), img("shades.webp", "s shades")),
-    h("h2", { class: "title" }, "Start your secret missions"), h("p", { class: "lead" }, "Most completed by midnight wins"),
+    h("h2", { class: "title" }, "Start your secret missions"), h("p", { class: "lead" }, "Most completed by 11:30 PM wins"),
     h("form", { onsubmit: submit, novalidate: true }, name, err, btn),
     h("button", { class: "link", onclick: () => { sheet.replaceChildren(h("h2", {}, "How to play"), steps(), h("button", { class: "btn", onclick: () => sheet.close() }, "Got it")); sheet.showModal(); } }, "How does it work?"));
 }
