@@ -192,7 +192,7 @@ function joinScreen() {
 const steps = () => h("ol", { class: "steps" }, [
   ["draw.webp", "Draw one mission", "Grab one slip from the bowl. Keep it secret."],
   ["tap.webp", "Complete with someone secretly", "Then mark the number complete in the Missions tab."],
-  ["swap.webp", "Swap and repeat", "Trade slips with who you completed your mission with. If multiple people were in the mission, swap with the last."]
+  ["swap.webp", "Swap and repeat", "Trade slips with your partner. In a group? Swap with the last person."]
 ].map(([pic, title, text]) => h("li", {}, img(pic), h("div", {}, h("b", {}, title), h("span", {}, text)))));
 function howTab() {
   return h("div", { class: "how" }, h("h2", {}, "How to play"), steps(),
