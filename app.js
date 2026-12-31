@@ -157,7 +157,7 @@ function party() { if (!calm.matches) burst(innerWidth / 2, innerHeight * .4, 13
 function mark(n, v) {
   if (["locked", "released"].includes(phase())) { toast("Scoring is closed."); return draw(); }
   pending[n] = v; mutations++; savePending(); draw(); flush();
-  if (v) { celebrate(n); toast("Mission " + n + " marked complete", "Undo", () => mark(n, false)); }
+  if (v) celebrate(n);
 }
 
 // ---- screens
@@ -166,9 +166,10 @@ function offline() {
     h("button", { class: "btn", onclick: poll }, "Try again")));
 }
 function joinScreen() {
-  const name = h("input", { id: "name", maxlength: 20, autocomplete: "nickname", autocapitalize: "words", enterkeyhint: "go", required: true });
-  const err = h("p", { class: "err", role: "alert" }), btn = h("button", { class: "btn" }, "Accept your mission");
-  name.addEventListener("input", () => err.textContent = "");
+  const name = h("input", { id: "name", maxlength: 20, autocomplete: "nickname", autocapitalize: "words", enterkeyhint: "go", required: true, placeholder: "Enter agent name", "aria-label": "Agent name" });
+  const err = h("p", { class: "err", role: "alert" }), btn = h("button", { class: "btn", disabled: true }, "Start your missions");
+  const ready = () => btn.disabled = !name.value.trim();
+  name.addEventListener("input", () => { err.textContent = ""; ready(); });
   const submit = async e => {
     e.preventDefault();
     const n = name.value.trim();
@@ -180,23 +181,24 @@ function joinScreen() {
       if (s.error) err.textContent = { name_taken: "That name is taken. Try another one.", full: "The game is full. Ask your host." }[s.error] || "Use a name of 1 to 20 characters.";
       else { token = t; store.set("token", token); store.del("newtoken"); me = s; skew = Date.parse(s.now) - Date.now(); tab = "how"; name.blur(); scrollTo(0, 0); return draw(); }
     } catch { err.textContent = "Can’t connect. Check your signal and try again."; }
-    btn.disabled = false;
+    ready();
   };
   return h("div", { class: "join" },
     h("div", { class: "stage" }, img("barrel.svg", "barrel"), img("disco.webp", "ball"), img("star.webp", "s star"), img("cherry.webp", "s cherry"), img("shades.webp", "s shades")),
-    h("h2", { class: "title" }, "Secret Mission"), h("p", { class: "soft" }, "Meet people. Complete missions. Win the night."),
-    h("form", { onsubmit: submit, novalidate: true }, h("label", { for: "name" }, "Your agent name"), name, err, btn),
+    h("h2", { class: "title" }, "Start your secret missions"), h("p", { class: "lead" }, "Most completed by midnight wins"),
+    h("form", { onsubmit: submit, novalidate: true }, name, err, btn),
     h("button", { class: "link", onclick: () => { sheet.replaceChildren(h("h2", {}, "How to play"), steps(), h("button", { class: "btn", onclick: () => sheet.close() }, "Got it")); sheet.showModal(); } }, "How does it work?"));
 }
 const steps = () => h("ol", { class: "steps" }, [
-  ["draw.webp", "Draw a mission", "Grab a slip from the bowl. Keep it secret."],
-  ["tap.webp", "Pull it off", "Complete it with someone, then tap its number."],
-  ["swap.webp", "Swap and repeat", "Trade slips with them and go again."]
+  ["draw.webp", "Draw one mission", "Grab one slip from the bowl. Keep it secret."],
+  ["tap.webp", "Complete with someone secretly", "Then mark the number complete in the Missions tab."],
+  ["swap.webp", "Swap and repeat", "Trade slips with who you completed your mission with. If multiple people were in the mission, swap with the last."]
 ].map(([pic, title, text]) => h("li", {}, img(pic), h("div", {}, h("b", {}, title), h("span", {}, text)))));
 function howTab() {
   return h("div", { class: "how" }, h("h2", {}, "How to play"), steps(),
+    h("p", { class: "win" }, "Whoever completes the most by " + clockTime(me.lock_at) + " wins"),
     h("button", { class: "btn", onclick: () => go("missions") }, "Go to my missions"),
-    h("p", { class: "note" }, "If your mission took more than one person, swap with the last one. Each mission counts once. The leaderboard goes dark at " + clockTime(me.hide_at) + ", and scoring ends at " + clockTime(me.lock_at) + ". In a tie, whoever got there first wins."),
+    h("p", { class: "note" }, "Each mission counts once. The leaderboard goes dark at " + clockTime(me.hide_at) + ". In a tie, whoever got there first wins."),
     h("button", { class: "hostlink", onclick: () => { location.hash = "host"; scrollTo(0, 0); } }, "Host"));
 }
 function dial() {
@@ -208,11 +210,11 @@ function dial() {
 function missionsTab() {
   const closed = ["locked", "released"].includes(phase());
   return [h("div", { class: "score" }, dial(), h("div", {}, h("h2", {}, "Agent " + me.name), h("p", { id: "label" }), h("p", { id: "left" }))),
-    h("p", { class: "soft" }, closed ? "These are the missions you completed." : "Tap your slip’s number when the mission is done."),
+    h("p", { class: "soft" }, closed ? "These are the missions you completed." : "Tap your slip’s number to mark it complete."),
     h("ul", { class: "grid" }, Array.from({ length: MISSIONS }, (_, i) => h("li", {}, h("button", { class: "tile", "data-n": i + 1, disabled: closed,
       "aria-label": "Mission " + (i + 1), onclick: () => done().has(i + 1)
-        ? confirmSheet("Unmark mission " + (i + 1) + "?", "It will no longer count toward your score.", "Unmark it", () => mark(i + 1, false))
-        : mark(i + 1, true) }, String(i + 1)))))];
+        ? mark(i + 1, false)
+        : confirmSheet("Mission " + (i + 1) + " complete?", "Make sure the number matches your slip.", "Yes, mark it complete", () => mark(i + 1, true)) }, String(i + 1)))))];
 }
 function fillMissions() {
   const d = done();
@@ -232,7 +234,7 @@ function winnerCard(list, title, reveal) {
 function boardTab() {
   const p = phase();
   if (p === "hidden") return h("section", { class: "card" }, img("clock.webp"), h("h2", {}, "The leaderboard has gone dark"),
-    h("p", {}, "The winner is announced at " + clockTime(me.lock_at) + ". Keep going, your missions still count until then."));
+    h("p", {}, "Keep going, your missions still count until " + clockTime(me.lock_at) + ". The winner is revealed after that."));
   if (p === "locked") return h("section", { class: "card" }, img("disco.webp"), h("h2", {}, "Time’s up, agents"),
     h("p", {}, "The winner is about to be announced. Results will show up here."));
   if (p === "released") return [winnerCard(me.board, "Tonight’s top agent", true), h("h2", {}, "Final leaderboard"), rows(me.board)];
