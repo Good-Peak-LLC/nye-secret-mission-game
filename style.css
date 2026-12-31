@@ -46,7 +46,7 @@ input:focus{outline:2px solid var(--pink);outline-offset:0}
 .how{display:flex;flex-direction:column}
 .steps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:7px}
 dialog .steps{margin-bottom:14px}
-.win{font:400 clamp(28px,8.6vw,38px)/1.08 Anton,Impact,sans-serif;text-align:center;text-wrap:balance;margin:14px 0;letter-spacing:.005em;background:linear-gradient(180deg,#fff 20%,#ffb0c8 60%,#ff3d77);-webkit-background-clip:text;background-clip:text;color:transparent}
+.win{font-size:18px;line-height:1.2;font-weight:700;text-align:center;text-wrap:balance;margin:16px 0}
 .how .btn{position:sticky;z-index:1;bottom:calc(74px + env(safe-area-inset-bottom))}
 .steps li{display:grid;grid-template-columns:clamp(62px,11svh,100px) minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px 14px 6px 8px}
 .steps img{width:100%;height:clamp(56px,10.5svh,98px);object-fit:contain}
